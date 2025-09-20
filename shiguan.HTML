@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食管裂孔疝全流程科普指南</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony (Warm neutrals with soft teal and amber accents) -->
+    <!-- Application Structure Plan: The SPA is designed as an interactive patient journey with four main tabbed sections: Understanding, Diagnosis, Treatment, and Recovery. This non-linear, topic-based structure allows users to either follow the logical progression from diagnosis to discharge or jump directly to their area of concern, enhancing usability. The Q&A format within each section breaks down complex information into digestible, user-initiated chunks, which is more engaging than a long article. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Basic anatomy of a hiatal hernia. -> Goal: Inform. -> Viz/Presentation: Simple diagram using styled HTML divs to represent the diaphragm and stomach. -> Interaction: Static visual for clarity. -> Justification: An anatomical diagram is essential for basic understanding. HTML/CSS is used to avoid SVG.
+        - Report Info: Common symptoms. -> Goal: Inform. -> Viz/Presentation: Interactive accordion list. -> Interaction: Click to reveal description. -> Justification: Prevents information overload, allowing users to explore symptoms of interest.
+        - Report Info: Hospital stay timeline. -> Goal: Organize. -> Viz/Presentation: Horizontal step-flow diagram built with HTML/Tailwind. -> Interaction: A static visual guide for clarity. -> Justification: Visually represents the patient's journey through the hospital process, making it less intimidating.
+        - Report Info: Post-op activity recovery. -> Goal: Change (over time). -> Viz/Presentation: Bar chart (Chart.js/Canvas). -> Interaction: Tooltips on hover. -> Justification: Clearly visualizes the expected timeline for returning to normal activities, managing patient expectations. Library/Method: Chart.js on Canvas.
+        -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: #FDFBF8;
+            color: #383838;
+        }
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+        .tab-button.active {
+            color: #0D9488;
+            border-bottom-color: #0D9488;
+            font-weight: 600;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .step-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 1.25rem;
+            right: -50%;
+            width: 100%;
+            height: 2px;
+            background-color: #99F6E4;
+            transform: translateX(50%);
+            z-index: 0;
+        }
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 700px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 300px;
+            max-height: 400px; 
+        }
+        @media (min-width: 768px) { 
+            .chart-container { 
+                height: 400px; 
+            } 
+        }
+    </style>
+</head>
+<body class="bg-amber-50/50">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-5xl">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-teal-700">食管裂孔疝全流程科普指南</h1>
+            <p class="mt-2 text-lg text-gray-600">一位患者与医生的温馨对话</p>
+        </header>
+
+        <main class="bg-white rounded-2xl shadow-lg p-4 sm:p-8">
+            <div id="tabs-container" class="border-b border-gray-200 mb-6">
+                <nav class="flex flex-wrap -mb-px space-x-4 sm:space-x-8" aria-label="Tabs">
+                    <button class="tab-button active text-base sm:text-lg py-4 px-1 border-b-2 border-transparent" data-tab="tab1">
+                        初识与症状
+                    </button>
+                    <button class="tab-button text-base sm:text-lg py-4 px-1 border-b-2 border-transparent" data-tab="tab2">
+                        诊断与决策
+                    </button>
+                    <button class="tab-button text-base sm:text-lg py-4 px-1 border-b-2 border-transparent" data-tab="tab3">
+                        手术与康复
+                    </button>
+                    <button class="tab-button text-base sm:text-lg py-4 px-1 border-b-2 border-transparent" data-tab="tab4">
+                        出院后生活
+                    </button>
+                </nav>
+            </div>
+
+            <div id="tab-contents">
+                <div id="tab1" class="tab-content active space-y-6">
+                    <p class="text-gray-600 bg-teal-50 p-4 rounded-lg">最近，王叔叔总是感觉烧心、反酸，有时吃完饭还觉得胸口堵得慌。他来到医院，找到了消化外科的李医生，一场关于“食管裂孔疝”的对话就此展开。</p>
+                    <div class="space-y-4">
+                        <div class="accordion-item border rounded-lg overflow-hidden">
+                            <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                                <span class="font-semibold text-teal-800">王叔叔：李医生，我这到底是怎么了？</span>
+                                <span class="text-teal-600 transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="accordion-content">
+                                <div class="p-4 border-t">
+                                    <p class="mb-4"><strong>李医生：</strong>王叔叔，您别急。根据您的症状，很可能是一种叫“食管裂孔疝”的毛病。我给您打个比方，我们的胸腔和腹腔之间，有一块叫做“膈肌”的肌肉板，就像楼上楼下的“楼板”。</p>
+                                    <div class="flex flex-col md:flex-row gap-4 items-center mt-4 p-4 bg-amber-50/50 rounded-lg">
+                                        <div class="w-full md:w-1/2 text-center">
+                                            <p class="font-bold mb-2">正常情况</p>
+                                            <div class="relative w-48 h-32 mx-auto bg-red-100 rounded-b-full"><div class="absolute w-full h-1 bg-red-300 top-0"></div><p class="text-sm absolute -top-5 w-full">胸腔</p><p class="text-sm absolute top-14 w-full">膈肌 (楼板)</p></div>
+                                            <div class="relative w-24 h-24 mx-auto bg-amber-200 rounded-lg -mt-4"><p class="text-sm absolute inset-0 flex items-center justify-center">胃 (在楼下)</p></div>
+                                        </div>
+                                        <div class="w-full md:w-1/2 text-center">
+                                            <p class="font-bold mb-2">食管裂孔疝</p>
+                                             <div class="relative w-48 h-32 mx-auto bg-red-100 rounded-b-full">
+                                                <div class="absolute w-full h-1 bg-red-300 top-0"></div>
+                                                <p class="text-sm absolute -top-5 w-full">胸腔</p>
+                                                <p class="text-sm absolute top-14 w-full">膈肌 (楼板)</p>
+                                                <div class="absolute w-24 h-16 mx-auto bg-amber-200 rounded-lg -top-8 left-1/2 -translate-x-1/2"><p class="text-sm absolute inset-0 flex items-center justify-center text-center px-1">部分胃<br>(跑到楼上)</p></div>
+                                            </div>
+                                             <div class="relative w-24 h-16 mx-auto bg-amber-200 rounded-lg -mt-4"><p class="text-sm absolute inset-0 flex items-center justify-center">剩余胃</p></div>
+                                        </div>
+                                    </div>
+                                    <p class="mt-4">这块“楼板”上有个小孔（食管裂孔），食管从这里穿过去连接胃。正常情况下，胃老老实实地待在“楼下”（腹腔）。但如果这个孔变松了、变大了，一部分胃就可能“调皮”地从这个孔钻到“楼上”（胸腔）去，这就形成了食管裂孔疝。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item border rounded-lg overflow-hidden">
+                            <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                                <span class="font-semibold text-teal-800">王叔叔：原来如此！怪不得我总觉得烧心、反酸。</span>
+                                <span class="text-teal-600 transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="accordion-content">
+                                <div class="p-4 border-t">
+                                    <p><strong>李医生：</strong>您说得没错。胃跑到胸腔后，胃和食管连接处的“阀门”（贲门）功能就会减弱，胃酸就容易反流到食管里，引起烧心、反酸。除了这些，有些人还可能出现：</p>
+                                    <ul class="list-disc list-inside mt-2 space-y-1 text-gray-700">
+                                        <li><strong>胸骨后疼痛：</strong>感觉胸口闷痛，容易误以为是心脏病。</li>
+                                        <li><strong>吞咽困难：</strong>吃东西感觉卡顿，下咽不顺畅。</li>
+                                        <li><strong>餐后饱胀：</strong>吃一点就觉得很饱，甚至想吐。</li>
+                                        <li><strong>呼吸系统症状：</strong>反复咳嗽、哮喘，尤其是夜间。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab2" class="tab-content space-y-6">
+                     <div class="space-y-4">
+                        <div class="accordion-item border rounded-lg overflow-hidden">
+                            <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                                <span class="font-semibold text-teal-800">王叔叔：那您怎么确定我就是这个病呢？</span>
+                                <span class="text-teal-600 transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="accordion-content">
+                                <div class="p-4 border-t">
+                                    <p><strong>李医生：</strong>为了明确诊断，我们需要做几个检查“侦察”一下：</p>
+                                    <ul class="list-none mt-2 space-y-2">
+                                        <li class="p-3 bg-teal-50 rounded-md"><strong>1. 胃镜检查：</strong>这是“主力侦察兵”，可以直接看到食管和胃的情况，评估“阀门”是否松弛，胃有没有“上楼”。</li>
+                                        <li class="p-3 bg-amber-50 rounded-md"><strong>2. 上消化道造影：</strong>让您喝一种像米糊一样的“显影剂”，然后拍X光片。这样可以清楚地看到胃的形态和位置，是诊断的金标准。</li>
+                                        <li class="p-3 bg-teal-50 rounded-md"><strong>3. 24小时食管pH监测/高分辨率测压：</strong>这些是“高级技术兵”，可以精确测量胃酸反流的程度和食管的功能，帮助我们决定最佳治疗方案。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                         <div class="accordion-item border rounded-lg overflow-hidden">
+                            <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                                <span class="font-semibold text-teal-800">王叔叔：查出来之后，是不是一定要做手术啊？</span>
+                                <span class="text-teal-600 transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="accordion-content">
+                                <div class="p-4 border-t">
+                                    <p class="mb-2"><strong>李医生：</strong>不一定。治疗方案要看您的疝有多大，症状有多重。我们通常分两步走：</p>
+                                    <div class="grid md:grid-cols-2 gap-4 mt-2">
+                                        <div class="border-2 border-green-200 p-4 rounded-lg">
+                                            <h3 class="font-bold text-green-700">第一步：保守治疗（适用于症状轻微者）</h3>
+                                            <ul class="list-disc list-inside mt-2 text-sm">
+                                                <li><strong>生活方式调整：</strong>减肥、少食多餐、睡前不进食、抬高床头。</li>
+                                                <li><strong>药物治疗：</strong>服用抑制胃酸的药物（如奥美拉唑等），缓解烧心症状。</li>
+                                            </ul>
+                                        </div>
+                                        <div class="border-2 border-orange-200 p-4 rounded-lg">
+                                            <h3 class="font-bold text-orange-700">第二步：手术治疗（适用于以下情况）</h3>
+                                            <ul class="list-disc list-inside mt-2 text-sm">
+                                                <li>保守治疗效果不好，症状反复。</li>
+                                                <li>疝比较大，导致严重并发症。</li>
+                                                <li>出现了严重的食管炎或呼吸系统症状。</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <p class="mt-4 text-sm text-gray-600">经过检查和评估，您的疝比较大，而且药物效果不理想，所以我们建议进行手术治疗，从根本上解决问题。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="tab3" class="tab-content space-y-6">
+                    <div class="space-y-4">
+                        <div class="accordion-item border rounded-lg overflow-hidden">
+                            <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                                <span class="font-semibold text-teal-800">王叔叔：一听手术我就害怕，这个手术大吗？</span>
+                                <span class="text-teal-600 transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="accordion-content">
+                                <div class="p-4 border-t">
+                                    <p><strong>李医生：</strong>您放心，现在我们做的是<strong>腹腔镜微创手术</strong>。我们不用在肚子上开一个大口子，只需要打几个小孔，用精密的器械来完成。手术主要做两件事：</p>
+                                    <ul class="list-decimal list-inside mt-2 space-y-2">
+                                        <li><strong>疝修补：</strong>把“跑偏”的胃拉回到腹腔的正常位置，并把松大的膈肌裂孔缝合、加固，关好“大门”。</li>
+                                        <li><strong>胃底折叠：</strong>用一部分胃壁包裹食管下段，重建一个高效的“防反流阀门”，防止胃酸倒流。</li>
+                                    </ul>
+                                    <p class="mt-4 text-sm bg-teal-50 p-3 rounded-md">这种微创手术的好处是：创伤小、疼痛轻、恢复快、疤痕小。一般住院一周左右就能出院了。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item border rounded-lg overflow-hidden">
+                            <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                                <span class="font-semibold text-teal-800">王叔叔：那住院期间，我需要经历些什么呢？</span>
+                                <span class="text-teal-600 transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="accordion-content">
+                                <div class="p-4 border-t">
+                                    <p class="mb-4"><strong>李医生：</strong>我们为您安排了清晰的康复流程，就像“升级打怪”一样，一关一关过：</p>
+                                    <div class="relative w-full overflow-x-auto py-4">
+                                        <div class="flex items-start justify-between min-w-[600px] md:min-w-full">
+                                            <div class="step-item relative flex-1 text-center z-10">
+                                                <div class="w-10 h-10 mx-auto bg-teal-500 text-white rounded-full flex items-center justify-center font-bold">1</div>
+                                                <p class="mt-2 text-xs sm:text-sm font-semibold">术前准备</p>
+                                                <p class="text-xs text-gray-500 mt-1">完善检查<br>练习呼吸</p>
+                                            </div>
+                                            <div class="step-item relative flex-1 text-center z-10">
+                                                <div class="w-10 h-10 mx-auto bg-teal-500 text-white rounded-full flex items-center justify-center font-bold">2</div>
+                                                <p class="mt-2 text-xs sm:text-sm font-semibold">手术当天</p>
+                                                <p class="text-xs text-gray-500 mt-1">禁食禁水<br>家属陪伴</p>
+                                            </div>
+                                            <div class="step-item relative flex-1 text-center z-10">
+                                                <div class="w-10 h-10 mx-auto bg-teal-500 text-white rounded-full flex items-center justify-center font-bold">3</div>
+                                                <p class="mt-2 text-xs sm:text-sm font-semibold">术后第1天</p>
+                                                <p class="text-xs text-gray-500 mt-1">床上活动<br>可喝水</p>
+                                            </div>
+                                            <div class="step-item relative flex-1 text-center z-10">
+                                                <div class="w-10 h-10 mx-auto bg-teal-500 text-white rounded-full flex items-center justify-center font-bold">4</div>
+                                                <p class="mt-2 text-xs sm:text-sm font-semibold">术后2-3天</p>
+                                                <p class="text-xs text-gray-500 mt-1">下床走动<br>开始流食</p>
+                                            </div>
+                                            <div class="step-item relative flex-1 text-center z-10">
+                                                <div class="w-10 h-10 mx-auto bg-teal-500 text-white rounded-full flex items-center justify-center font-bold">5</div>
+                                                <p class="mt-2 text-xs sm:text-sm font-semibold">准备出院</p>
+                                                <p class="text-xs text-gray-500 mt-1">伤口愈合良好<br>学会饮食管理</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab4" class="tab-content space-y-6">
+                    <p class="text-gray-600 bg-amber-50 p-4 rounded-lg">王叔叔的手术非常成功。一周后，他准备出院了。出院前，李医生又把他叫到办公室，仔细叮嘱回家后的注意事项。</p>
+                    <div class="space-y-4">
+                        <div class="accordion-item border rounded-lg overflow-hidden">
+                            <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                                <span class="font-semibold text-teal-800">王叔叔：李医生，我回家后在“吃”上有什么讲究吗？</span>
+                                <span class="text-teal-600 transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="accordion-content">
+                                <div class="p-4 border-t">
+                                    <p><strong>李医生：</strong>这是关键！术后胃底折叠区需要时间愈合，所以饮食要循序渐进：</p>
+                                    <ul class="list-none mt-2 space-y-3">
+                                        <li><strong>第1-2周 (流食期):</strong> 只能吃米汤、菜汤、不含渣的果汁。要慢点喝，别用吸管。</li>
+                                        <li><strong>第3-4周 (半流食期):</strong> 可以吃烂面条、粥、蒸蛋羹、酸奶等。细嚼慢咽是关键。</li>
+                                        <li><strong>1个月后 (软食过渡):</strong> 慢慢尝试软米饭、馒头、煮熟的蔬菜、鱼肉等。避免干硬、粗糙的食物。</li>
+                                        <li><strong>3个月后 (恢复正常):</strong> 逐渐恢复正常饮食，但仍需坚持少食多餐，避免暴饮暴食。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item border rounded-lg overflow-hidden">
+                            <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                                <span class="font-semibold text-teal-800">王叔叔：那我什么时候能恢复正常活动？</span>
+                                <span class="text-teal-600 transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="accordion-content">
+                                <div class="p-4 border-t">
+                                    <p class="mb-4"><strong>李医生：</strong>恢复活动也要慢慢来，给身体一个适应的过程。您可以参考这个时间表：</p>
+                                    <div class="chart-container">
+                                        <canvas id="recoveryChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="text-center mt-8">
+            <p class="text-xs text-gray-500">免责声明：本内容仅用于健康科普，不能替代专业医疗建议。如有不适，请及时就医。</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const tabs = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(item => item.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    const targetTab = tab.getAttribute('data-tab');
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === targetTab) {
+                            content.classList.add('active');
+                        }
+                    });
+                });
+            });
+
+            const accordionItems = document.querySelectorAll('.accordion-item');
+            accordionItems.forEach(item => {
+                const header = item.querySelector('.accordion-header');
+                const content = item.querySelector('.accordion-content');
+                const icon = header.querySelector('span:last-child');
+                
+                header.addEventListener('click', () => {
+                    const isOpened = content.style.maxHeight;
+                    
+                    accordionItems.forEach(i => {
+                        i.querySelector('.accordion-content').style.maxHeight = null;
+                        i.querySelector('.accordion-header span:last-child').style.transform = 'rotate(0deg)';
+                    });
+
+                    if (!isOpened) {
+                        content.style.maxHeight = content.scrollHeight + "px";
+                        icon.style.transform = 'rotate(180deg)';
+                    }
+                });
+            });
+
+            const chartCtx = document.getElementById('recoveryChart')?.getContext('2d');
+            if (chartCtx) {
+                const recoveryChart = new Chart(chartCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['日常散步', '家务/办公', '驾驶', '轻度运动(慢跑)', '提重物(>10kg)'],
+                        datasets: [{
+                            label: '预计恢复周数 (周)',
+                            data: [1, 2, 2, 4, 12],
+                            backgroundColor: [
+                                'rgba(13, 148, 136, 0.6)',
+                                'rgba(245, 158, 11, 0.6)',
+                                'rgba(245, 158, 11, 0.6)',
+                                'rgba(234, 88, 12, 0.6)',
+                                'rgba(220, 38, 38, 0.6)'
+                            ],
+                            borderColor: [
+                                'rgba(13, 148, 136, 1)',
+                                'rgba(245, 158, 11, 1)',
+                                'rgba(245, 158, 11, 1)',
+                                'rgba(234, 88, 12, 1)',
+                                'rgba(220, 38, 38, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: '术后周数'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: '术后活动恢复时间参考'
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>
